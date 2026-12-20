@@ -96,7 +96,7 @@
 
         .table-header {
             display: grid;
-            grid-template-columns: 80px 1fr 190px;
+            grid-template-columns: 130px 1fr 190px;
             background: linear-gradient(135deg, #34495e 0%, #2c3e50 100%);
             padding: 15px 20px;
             border-bottom: 3px solid #2c3e50;
@@ -123,7 +123,7 @@
 
         .row {
             display: grid;
-            grid-template-columns: 80px 1fr 190px;
+            grid-template-columns: 130px 1fr 190px;
             gap: 10px;
             padding: 12px 20px;
             border-bottom: 2px dashed #bdc3c7;
@@ -160,6 +160,13 @@
             }
         }
 
+        .base-cell {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
         .serial-number {
             font-family: 'Inter', sans-serif;
             font-size: 1.6rem;
@@ -175,7 +182,47 @@
             justify-content: center;
             border: 3px solid #2c3e50;
             box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.2);
-            margin: 0 auto;
+            margin: 0;
+            flex-shrink: 0;
+        }
+
+        .paste-btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            padding: 10px 10px;
+            font-family: 'Inter', sans-serif;
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: #ffffff;
+            background: linear-gradient(135deg, #2980b9 0%, #3498db 100%);
+            border: 3px solid #2c3e50;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.2);
+        }
+
+        .paste-btn:hover {
+            box-shadow: 5px 5px 0 rgba(0, 0, 0, 0.3);
+            background: linear-gradient(135deg, #3498db 0%, #2980b9 100%);
+        }
+
+        .paste-btn:active {
+            transform: translateY(1px);
+            box-shadow: 1px 1px 0 rgba(0, 0, 0, 0.2);
+        }
+
+        .paste-btn.pasted {
+            background: linear-gradient(135deg, #27ae60 0%, #2ecc71 100%);
+        }
+
+        .paste-btn svg {
+            width: 16px;
+            height: 16px;
+            fill: currentColor;
+            flex-shrink: 0;
         }
 
         .url-input {
@@ -475,7 +522,7 @@
             }
 
             .table-header {
-                grid-template-columns: 60px 1fr 80px;
+                grid-template-columns: 95px 1fr 80px;
                 padding: 12px 15px;
             }
 
@@ -484,7 +531,7 @@
             }
 
             .row {
-                grid-template-columns: 60px 1fr 80px;
+                grid-template-columns: 95px 1fr 80px;
                 padding: 10px 15px;
                 gap: 10px;
             }
@@ -534,12 +581,21 @@
             box-shadow: 1px 1px 0 rgba(0, 0, 0, 0.2);
         }
 
-        .copy-btn {
+                    .copy-btn {
                 padding: 8px 12px;
                 font-size: 0.8rem;
             }
 
             .copy-btn span {
+                display: none;
+            }
+
+            .paste-btn {
+                padding: 8px;
+                font-size: 0.75rem;
+            }
+
+            .paste-btn span {
                 display: none;
             }
 
@@ -559,12 +615,21 @@
             }
 
             .table-header {
-                grid-template-columns: 50px 1fr 95px;
+                grid-template-columns: 78px 1fr 95px;
             }
 
             .row {
-                grid-template-columns: 50px 1fr 95px;
+                grid-template-columns: 78px 1fr 95px;
                 gap: 6px;
+            }
+
+            .base-cell {
+                gap: 5px;
+            }
+
+            .paste-btn {
+                padding: 7px;
+                border-width: 2px;
             }
 
             .delete-btn {
@@ -745,7 +810,15 @@
             row.className = 'row' + (animate ? ' new-row' : '');
             
             row.innerHTML = `
-                <div class="serial-number">${number}</div>
+                <div class="base-cell">
+                    <div class="serial-number">${number}</div>
+                    <button class="paste-btn" type="button" title="Paste from clipboard" onclick="pasteFromClipboard(this)">
+                        <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M19 2h-4.18C14.4.84 13.3 0 12 0S9.6.84 9.18 2H5c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-7 0c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1zm7 18H5V4h2v3h10V4h2v16z"/>
+                        </svg>
+                        <span>Paste</span>
+                    </button>
+                </div>
                 <input 
                     type="url" 
                     class="url-input" 
@@ -883,6 +956,49 @@
                         feedback.classList.remove('show');
                     }, 1500);
                 }
+            });
+        }
+
+        function showPasteError(input, message) {
+            input.style.borderColor = '#e74c3c';
+            input.placeholder = message;
+
+            setTimeout(() => {
+                input.style.borderColor = '';
+                input.placeholder = 'Enter URL here (e.g., https://example.com)';
+            }, 1800);
+        }
+
+        function pasteFromClipboard(button) {
+            const row = button.closest('.row');
+            const input = row ? row.querySelector('.url-input') : null;
+            if (!input) return;
+
+            if (!navigator.clipboard || !navigator.clipboard.readText) {
+                showPasteError(input, 'Clipboard not available in this browser.');
+                return;
+            }
+
+            navigator.clipboard.readText().then(text => {
+                const value = (text || '').trim();
+                if (!value) {
+                    showPasteError(input, 'Clipboard is empty!');
+                    return;
+                }
+
+                input.value = value;
+                input.dispatchEvent(new Event('input', { bubbles: true }));
+
+                const label = button.querySelector('span');
+                button.classList.add('pasted');
+                if (label) label.textContent = 'Pasted';
+
+                setTimeout(() => {
+                    button.classList.remove('pasted');
+                    if (label) label.textContent = 'Paste';
+                }, 1200);
+            }).catch(() => {
+                showPasteError(input, 'Allow clipboard access, then click Paste again.');
             });
         }
 
